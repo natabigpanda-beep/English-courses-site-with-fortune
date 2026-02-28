@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SoY Courses Site</title>
+  <link rel="icon" type="image/jpg" href="exp5_class.jpg"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Unbounded:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--blue:#1a56d6;--blue-dark:#0d3aaa;--blue-light:#3b79f5;--yellow:#ffe600;--red:#e8192c;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html{scroll-behavior:smooth;}
+    body{font-family:'Nunito',sans-serif;background:var(--blue);color:#fff;overflow-x:hidden;}
+
+    /* === ДЕКОРАТИВНЫЕ ПУЗЫРЬКИ ===
+       Анимация управляет opacity через @keyframes.
+       Чтобы скрыть — останавливаем анимацию + visibility:hidden.
+       НЕЛЬЗЯ скрыть через inline style.opacity — keyframes его перебивают. */
+    /* Контейнер фоновых пузырьков: скрываем его — не сами .bd элементы,
+       т.к. @keyframes на .bd захватывает opacity и перебивает любые inline стили */
+    #decorContainer{
+      position:fixed;inset:0;pointer-events:none;z-index:0;
+      transition:opacity .6s ease;
+    }
+    #decorContainer.hidden{opacity:0;}
+    .bd{
+      position:absolute;border-radius:50%;
+      background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);
+      pointer-events:none;animation:floatUp linear infinite;
+    }
+    @keyframes floatUp{
+      0%  {transform:translateY(0);  opacity:0;}
+      8%  {opacity:1;}
+      92% {opacity:.7;}
+      100%{transform:translateY(-110vh);opacity:0;}
+    }
+
+    /* === ИГРОВЫЕ ПУЗЫРЬКИ — всё через JS, не через CSS === */
+    .bp{border-radius:50%;}
+    .bp:hover{background:rgba(255,230,0,.5)!important;border-color:#ffe600!important;transform:scale(1.2)!important;}
+
+    /* HEADER */
+    header{position:relative;z-index:10;background:linear-gradient(135deg,var(--blue-dark),var(--blue) 60%,var(--blue-light));padding:18px 40px;display:flex;align-items:center;gap:20px;box-shadow:0 4px 30px rgba(0,0,0,.3);}
+    header img.logo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--yellow);box-shadow:0 0 18px rgba(255,230,0,.5);flex-shrink:0;}
+    .header-text h1{font-family:'Unbounded',sans-serif;font-size:clamp(1rem,2.5vw,1.55rem);color:var(--yellow);text-shadow:2px 2px 0 var(--blue-dark),0 0 20px rgba(255,230,0,.4);line-height:1.2;}
+    .header-text span{font-size:.85rem;color:rgba(255,255,255,.7);font-weight:600;letter-spacing:.05em;}
+
+    /* HERO */
+    .hero{position:relative;z-index:5;text-align:center;padding:80px 20px 60px;}
+    .hero-badge{display:inline-block;background:var(--red);color:#fff;font-family:'Unbounded',sans-serif;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;padding:6px 18px;border-radius:50px;margin-bottom:20px;animation:pulse 2s ease-in-out infinite;}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+    .hero h2{font-family:'Unbounded',sans-serif;font-size:clamp(1.8rem,5vw,3.2rem);line-height:1.15;text-shadow:0 2px 20px rgba(0,0,0,.3);margin-bottom:16px;}
+    .hero h2 span{color:var(--yellow);}
+    .hero p{font-size:1.1rem;color:rgba(255,255,255,.85);max-width:560px;margin:0 auto 36px;line-height:1.7;}
+    .hero-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+    .hero-cta{display:inline-block;background:var(--yellow);color:var(--blue-dark);font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:700;padding:16px 42px;border-radius:50px;text-decoration:none;transition:transform .2s,box-shadow .2s;box-shadow:0 6px 24px rgba(255,230,0,.4);}
+    .hero-cta:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 12px 32px rgba(255,230,0,.5);}
+    .btn-bonus{display:inline-block;background:var(--red);color:#fff;font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:700;padding:16px 36px;border-radius:50px;border:none;cursor:pointer;box-shadow:0 6px 24px rgba(232,25,44,.45);animation:pulse 2.5s ease-in-out infinite;}
+    .btn-bonus:hover{transform:translateY(-3px) scale(1.03);}
+
+    /* COURSES */
+    .courses-section{position:relative;z-index:5;padding:20px 30px 80px;}
+    .section-title{text-align:center;font-family:'Unbounded',sans-serif;font-size:clamp(1.3rem,3vw,2rem);color:var(--yellow);margin-bottom:50px;position:relative;}
+    .section-title::after{content:'';display:block;width:80px;height:4px;background:var(--red);border-radius:2px;margin:12px auto 0;}
+    .cards-grid{display:flex;flex-direction:column;gap:30px;max-width:1200px;margin:0 auto;align-items:center;}
+    .cards-row{display:flex;gap:30px;justify-content:center;width:100%;}
+    .cards-row .card{flex:0 1 340px;max-width:360px;min-width:260px;}
+    @media(max-width:900px){.cards-row{flex-wrap:wrap;}}
+    @media(max-width:600px){
+      header{padding:14px 18px;} .hero{padding:50px 16px 40px;}
+      .courses-section{padding:10px 14px 60px;}
+      .cards-row{flex-direction:column;align-items:center;}
+      .cards-row .card{max-width:100%;width:100%;flex:none;}
+    }
+    .card{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.15);border-radius:22px;overflow:hidden;cursor:pointer;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s,border-color .3s;backdrop-filter:blur(10px);opacity:0;transform:translateY(40px);}
+    .card.visible{animation:slideIn .6s cubic-bezier(.22,1,.36,1) forwards;}
+    @keyframes slideIn{to{opacity:1;transform:translateY(0);}}
+    .card:hover{transform:translateY(-8px) scale(1.02);box-shadow:0 0 30px 8px rgba(255,230,0,.45),0 20px 50px rgba(0,0,0,.35);border-color:var(--yellow);}
+    .card-img-wrap{overflow:hidden;position:relative;}
+    .card-img-wrap::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 50%,rgba(13,26,85,.6) 100%);}
+    .card-img{width:100%;height:190px;object-fit:cover;display:block;transition:transform .4s;}
+    .card:hover .card-img{transform:scale(1.05);}
+    .card-body{padding:20px 22px 24px;}
+    .card-title{font-family:'Unbounded',sans-serif;font-size:.95rem;color:#fff;margin-bottom:10px;line-height:1.3;}
+    .card-desc{font-size:.88rem;color:rgba(255,255,255,.75);line-height:1.6;margin-bottom:18px;}
+    .card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .card-price{font-family:'Unbounded',sans-serif;font-size:1.1rem;color:var(--yellow);font-weight:900;}
+    .btn-buy{background:var(--red);color:#fff;border:none;padding:10px 22px;border-radius:50px;font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;cursor:pointer;transition:background .2s,transform .2s;box-shadow:0 4px 14px rgba(232,25,44,.4);}
+    .btn-buy:hover{background:#c00020;transform:scale(1.05);}
+
+    /* POP COUNTER */
+    .pop-counter{position:fixed;top:20px;right:20px;z-index:10000;background:rgba(13,26,85,.92);backdrop-filter:blur(10px);border:2px solid var(--yellow);border-radius:50px;padding:10px 20px;font-family:'Unbounded',sans-serif;font-size:.85rem;color:var(--yellow);display:none;box-shadow:0 4px 20px rgba(0,0,0,.3);}
+    .pop-counter.active{display:block;}
+    @keyframes bump{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+
+    /* OVERLAY */
+    .overlay{position:fixed;inset:0;background:rgba(10,20,70,.82);backdrop-filter:blur(10px);z-index:20000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;}
+    .overlay.open{opacity:1;pointer-events:all;}
+    .modal-box{background:linear-gradient(135deg,#0d3aaa,#1a56d6);border:2px solid rgba(255,230,0,.4);border-radius:28px;max-width:560px;width:100%;transform:scale(.88) translateY(30px);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;}
+    .overlay.open .modal-box{transform:scale(1) translateY(0);}
+    .modal-x{position:absolute;top:14px;right:18px;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:1.2rem;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;z-index:5;}
+    .modal-x:hover{background:var(--red);}
+    .modal-inner{padding:36px;text-align:center;}
+    .modal-inner h2{font-family:'Unbounded',sans-serif;font-size:1.25rem;color:var(--yellow);margin-bottom:16px;line-height:1.3;}
+    .modal-inner p{font-size:.97rem;color:rgba(255,255,255,.88);line-height:1.75;margin-bottom:8px;}
+    .modal-inner .note{font-size:.82rem;color:rgba(255,255,255,.5);margin-top:8px;}
+    .btn-start{background:var(--yellow);color:var(--blue-dark);border:none;padding:14px 44px;border-radius:50px;font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:900;cursor:pointer;margin-top:24px;transition:transform .2s,box-shadow .2s;box-shadow:0 6px 20px rgba(255,230,0,.35);}
+    .btn-start:hover{transform:scale(1.04);}
+
+    /* SCRATCH */
+    .scratch-wrap{padding:28px 24px 30px;text-align:center;}
+    .scratch-wrap h2{font-family:'Unbounded',sans-serif;font-size:1.15rem;color:var(--yellow);margin-bottom:12px;}
+    .scratch-wrap .instr{font-size:.88rem;color:rgba(255,255,255,.82);line-height:1.65;margin-bottom:20px;}
+    .scratch-circles{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;}
+    .scratch-cell{width:88px;height:88px;border-radius:50%;position:relative;cursor:pointer;overflow:hidden;border:3px solid rgba(255,255,255,.25);transition:transform .15s,border-color .15s;flex-shrink:0;}
+    .scratch-cell:not(.used):hover{transform:scale(1.1);border-color:var(--yellow);}
+    .scratch-cell.used{cursor:default;pointer-events:none;}
+    .scratch-prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:linear-gradient(135deg,#0d3aaa,#1a56d6);opacity:0;transition:opacity .4s;font-size:.6rem;color:#fff;text-align:center;line-height:1.3;}
+    .scratch-prize .pi{font-size:1.55rem;margin-bottom:3px;}
+    .scratch-cell.revealed .scratch-prize{opacity:1;}
+    .scratch-cover{position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(45deg,#78909c,#78909c 6px,#90a4ae 6px,#90a4ae 12px);transition:opacity .45s;}
+    .scratch-cell.revealed .scratch-cover{opacity:0;}
+    .scratch-note{font-size:.8rem;color:rgba(255,255,255,.5);margin-top:4px;}
+    .scratch-result{display:none;margin-top:16px;background:rgba(255,230,0,.12);border:1.5px solid rgba(255,230,0,.35);border-radius:14px;padding:14px 16px;font-size:.88rem;color:rgba(255,255,255,.92);line-height:1.65;}
+    .scratch-result.show{display:block;}
+
+    /* COURSE MODAL */
+    .course-overlay{position:fixed;inset:0;background:rgba(10,20,70,.78);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;}
+    .course-overlay.open{opacity:1;pointer-events:all;}
+    .course-modal{background:linear-gradient(135deg,#0d3aaa,#1a56d6);border:2px solid rgba(255,230,0,.4);border-radius:28px;max-width:580px;width:100%;overflow:hidden;transform:scale(.88) translateY(30px);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;}
+    .course-overlay.open .course-modal{transform:scale(1) translateY(0);}
+    .course-modal-close{position:absolute;top:16px;right:20px;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:1.3rem;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;z-index:5;}
+    .course-modal-close:hover{background:var(--red);}
+    .course-modal-img{width:100%;height:220px;object-fit:cover;display:block;}
+    .course-modal-body{padding:28px 32px 32px;}
+    .course-modal-title{font-family:'Unbounded',sans-serif;font-size:1.2rem;color:var(--yellow);margin-bottom:14px;line-height:1.3;}
+    .course-modal-desc{font-size:.95rem;color:rgba(255,255,255,.88);line-height:1.75;margin-bottom:24px;}
+    .course-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;}
+    .course-modal-price{font-family:'Unbounded',sans-serif;font-size:1.5rem;color:var(--yellow);}
+    .btn-modal-buy{background:var(--yellow);color:var(--blue-dark);border:none;padding:14px 36px;border-radius:50px;font-family:'Unbounded',sans-serif;font-size:.85rem;font-weight:900;cursor:pointer;text-decoration:none;display:inline-block;transition:transform .2s,box-shadow .2s;box-shadow:0 6px 20px rgba(255,230,0,.35);}
+    .btn-modal-buy:hover{transform:scale(1.04);}
+
+    /* FOOTER */
+    footer{position:relative;z-index:5;text-align:center;padding:32px 20px;background:rgba(0,0,0,.2);font-size:.85rem;color:rgba(255,255,255,.5);border-top:1px solid rgba(255,255,255,.08);}
+    footer a{color:var(--yellow);text-decoration:none;transition:opacity .2s;}
+    footer a:hover{opacity:.75;}
+    .footer-contacts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:10px;}
+    .footer-contacts a{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:600;}
+    .footer-contacts .divider{color:rgba(255,255,255,.25);}
+
+    /* DEV PANEL */
+    .dev-panel{position:fixed;bottom:16px;left:16px;z-index:30000;background:rgba(0,0,0,.95);border:2px solid #ffe600;border-radius:14px;padding:12px 16px;font-size:.78rem;color:#ffe600;font-family:monospace;display:flex;flex-direction:column;gap:8px;min-width:240px;}
+    .dev-panel strong{font-size:.8rem;}
+    .dev-panel button{background:#111;color:#ffe600;border:1px solid #ffe600;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:.75rem;font-family:monospace;}
+    .dev-panel button:hover{background:#ffe600;color:#000;}
+  </style>
+</head>
+<body>
+
+<div id="decorContainer"></div>
+<div class="pop-counter" id="popCounter">&#127981; <span id="popCount">0</span>&nbsp;/&nbsp;50</div>
+
+<header>
+  <img class="logo" src="exp5_class.jpg" alt="SoY Logo"/>
+  <div class="header-text">
+    <h1>Программы и курсы<br>образовательного проекта &#171;СОЯ&#187;</h1>
+    <span>Учим английский легко, весело и эффективно!</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-badge">&#10022; Онлайн-курсы английского языка</div>
+  <h2>Откройте мир <span>английского</span><br>для себя и своего ребёнка</h2>
+  <p>Профессиональные курсы для любого возраста и уровня. Живые уроки, интересные материалы, результат с первых занятий.</p>
+  <div class="hero-buttons">
+    <a href="#courses" class="hero-cta">Смотреть курсы &#x2193;</a>
+    <button class="btn-bonus" id="btnBonus">&#127873; Получить бонус</button>
+  </div>
+</section>
+
+<section class="courses-section" id="courses">
+  <h2 class="section-title">Наши курсы</h2>
+  <div class="cards-grid" id="cardsGrid"></div>
+</section>
+
+<footer>
+  <p>&#169; 2024 School of Yours. Все права защищены.</p>
+  <p style="margin-top:8px;color:rgba(255,255,255,0.6);">Вопросы по курсам:</p>
+  <div class="footer-contacts">
+    <a href="mailto:nataly_ed_teach@vk.com">&#9993;&nbsp;nataly_ed_teach@vk.com</a>
+    <span class="divider">|</span>
+    <a href="https://vk.com/soy_project_principal" target="_blank">&#128172;&nbsp;написать учителю ВКонтакте</a>
+  </div>
+  <p style="margin-top:14px">
+    <a href="https://disk.yandex.ru/i/FS22sHAP_Fzkkg" target="_blank"
+       style="color:rgba(255,255,255,0.4);font-size:0.78rem;text-decoration:underline;text-underline-offset:3px;"
+       onmouseover="this.style.color='#ffe600'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">
+      Оферта на продажу образовательных курсов
+    </a>
+  </p>
+</footer>
+
+<div class="overlay" id="bonusOverlay">
+  <div class="modal-box">
+    <button class="modal-x" id="bonusClose">&#x2715;</button>
+    <div class="modal-inner">
+      <div style="font-size:2.6rem;margin-bottom:12px;">&#127981;</div>
+      <h2>Лопни шарики и получи подарок!</h2>
+      <p>На фоне сайта парят шарики &#8212; лопни <strong style="color:var(--yellow);">50 штук</strong>, чтобы забрать бонус прямо сегодня!</p>
+      <p>Наберёшь 50 &#8212; откроется скретч-карта с сюрпризом &#127873;</p>
+      <p class="note">&#9203; Испытать удачу можно только <strong>1&nbsp;раз&nbsp;в&nbsp;сутки</strong></p>
+      <button class="btn-start" id="bonusStart">Начать &#127381;</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="scratchOverlay">
+  <div class="modal-box" style="max-width:520px;">
+    <button class="modal-x" id="scratchClose">&#x2715;</button>
+    <div class="scratch-wrap">
+      <h2>&#127873; Твой приз внутри!</h2>
+      <p class="instr">
+        Ты лопнул все 50 шариков &#8212; молодец!<br>
+        <strong style="color:var(--yellow);">Выбери и сотри 1 кружок</strong> &#8212; под ним твой бонус.<br>
+        Затем сделай <strong style="color:var(--yellow);">скриншот экрана</strong> и покажи учителю!
+      </p>
+      <div class="scratch-circles" id="scratchCircles"></div>
+      <p class="scratch-note" id="scratchNote">&#128070; Нажми на любой кружок, чтобы стереть</p>
+      <div class="scratch-result" id="scratchResult"></div>
+    </div>
+  </div>
+</div>
+
+<div class="course-overlay" id="courseOverlay">
+  <div class="course-modal">
+    <button class="course-modal-close" id="courseModalClose">&#x2715;</button>
+    <img class="course-modal-img" id="courseModalImg" src="" alt=""/>
+    <div class="course-modal-body">
+      <div class="course-modal-title" id="courseModalTitle"></div>
+      <div class="course-modal-desc"  id="courseModalDesc"></div>
+      <div class="course-modal-footer">
+        <div class="course-modal-price" id="courseModalPrice"></div>
+        <a class="btn-modal-buy" id="courseModalBuyBtn" href="#REPLACE_PAYMENT_LINK_HERE" target="_blank">Купить курс</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+var courses=[
+  {id:1,title:"Английский для малышей",shortDesc:"Первые шаги в мире английского через игры, песенки и сказки для детей 3-6 лет.",fullDesc:"Увлекательный курс для самых маленьких! Ваш ребёнок познакомится с английским языком через игры, яркие картинки, песенки и интерактивные задания. Занятия проходят в игровой форме и развивают слух, память и любопытство к иностранным языкам. Идеально для детей 3-6 лет без предварительной подготовки.",price:"1 500 руб/урок",img:"course1.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:2,title:"Английский для школьников",shortDesc:"Углубленное изучение английского языка по европейской системе обучения детей 7-14 лет.",fullDesc:"Помогаем школьникам получать качественные знания и чувствовать уверенность на уроках английского в школе. Разбираем грамматику понятно и структурировано, тренируем чтение, аудирование, письмо и разговор. Подходит для учеников 1-9 классов.",price:"2 000 руб/урок",img:"course2.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:3,title:"Английский для студентов",shortDesc:"Академический и разговорный английский для успешной учёбы и карьеры. Уровни A2-C1.",fullDesc:"Курс для студентов, которым нужен английский для учёбы, стажировок или работы. Охватывает академическое письмо, профессиональную лексику, презентации и переговоры. Уделяем особое внимание разговорной практике и реальным ситуациям общения. Уровни от A2 до C1.",price:"2 300 руб/урок",img:"course3.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:4,title:"Экспресс-курс по подготовке к английскому в школе",shortDesc:"Интенсивная двухмесячная подготовка для будущих 1-2 классников к встрече с английским языком в школе.",fullDesc:"Занятия проходят живо, ярко, активно, ваш ребёнок точно заинтересуется в продолжении изучения данного иностранного языка. Мы будем изучать алфавит, считать, учиться читать и писать, слушать и говорить элементарные фразы на английском языке с помощью наглядных, творческих, интерактивных и игровых приёмов обучения.Результат виден уже через 2 недели.",price:"1 500 руб.урок",img:"course4.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:5,title:"Английский для путешествий",shortDesc:"Практичный разговорный курс: отель, аэропорт, рестораны, шопинг и общение с местными.",fullDesc:"Хотите путешествовать без языкового барьера? Этот курс научит вас уверенно общаться в реальных ситуациях: бронирование отеля, ориентирование в городе, заказ еды, покупки, разговор с местными жителями и экстренные ситуации. Никакой лишней теории - только живой, полезный английский!",price:"2 500 руб/урок",img:"course5.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:6,title:"Курс подготовки к ОГЭ",shortDesc:"Целевая подготовка к ОГЭ по английскому: все разделы экзамена, пробные тесты, разбор ошибок.",fullDesc:"Курс охватывает все четыре раздела ОГЭ: аудирование, чтение, грамматику и лексику, а также письмо и устную часть. Разбираем типичные ошибки, отрабатываем формат экзамена на пробных тестах и строим уверенность перед экзаменом. Подходит для учеников 8-9 классов.",price:"2 500 руб/урок",img:"course6.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:7,title:"Курс подготовки к ЕГЭ",shortDesc:"Системная подготовка ко всем заданиям ЕГЭ: от грамматики до эссе и устной части.",fullDesc:"Подготовим вас ко всем разделам ЕГЭ по английскому языку: аудирование, чтение, грамматика и лексика, письменная речь (личное письмо и эссе), а также устная часть. Практикуем тестовые задания в реальном формате, изучаем критерии оценивания и учимся избегать типичных ошибок. Для учеников 10-11 классов.",price:"2 900 руб/урок",img:"course7.jpg",buyLink:"https://vk.com/soy_project"},
+  {id:8,title:"Курс подготовки к Cambridge Exams",shortDesc:"Подготовка к международным экзаменам Cambridge: KET, PET, FCE, CAE. Сертификат на всю жизнь.",fullDesc:"Готовим к международным экзаменам Cambridge English: KET (A2), PET (B1), FCE (B2), CAE (C1). Курс включает все пять компонентов: чтение, письмо, аудирование, говорение и использование английского. Отрабатываем экзаменационные стратегии, изучаем формат заданий и проводим пробные тесты. Сертификат Cambridge признаётся по всему миру и действует бессрочно.",price:"2 700 руб/урок",img:"course8.jpg",buyLink:"https://vk.com/soy_project"}
+];
+var prizes=[
+  {icon:"📄",name:"Полезный PDF-файл",desc:"Топ-100 фраз для общения на английском"},
+  {icon:"💰",name:"Скидка 10%",desc:"На любой абонемент — назови учителю свой приз"},
+  {icon:"🎬",name:"Подборка фильмов",desc:"Сериалы и мультфильмы на английском по уровню"},
+  {icon:"🎧",name:"Плейлист подкастов",desc:"Английский в фоне — слушай и прокачивайся"},
+  {icon:"🎁",name:"Промокод FRIEND",desc:"Пригласи друга и получите бонус вместе!"}
+];
+
+var POPS_NEEDED = 50;
+var gameActive  = false;
+var popsCount   = 0;
+var scratchDone = false;
+var GAME_KEY    = "soy_game_date";
+
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function canPlay(){
+  return localStorage.getItem(GAME_KEY) !== todayStr();
+}
+function markPlayed(){localStorage.setItem(GAME_KEY,todayStr());}
+
+/* ================================================================
+   ДЕКОРАТИВНЫЕ ПУЗЫРЬКИ
+   Скрытие: добавляем класс .hide (animation-play-state:paused + visibility:hidden)
+   Нельзя использовать style.opacity — keyframes его перебивают!
+================================================================ */
+var decorContainer = document.getElementById("decorContainer");
+var SIZES = [20,28,36,46,58,72,88,42];
+
+(function(){
+  for(var i=0;i<22;i++){
+    var b=document.createElement("div");
+    b.className="bd";
+    var s=SIZES[Math.floor(Math.random()*SIZES.length)];
+    b.style.width  = s+"px";
+    b.style.height = s+"px";
+    b.style.left   = (Math.random()*95)+"%";
+    b.style.bottom = "-130px";
+    b.style.animationDuration = (9+Math.random()*14)+"s";
+    b.style.animationDelay    = (Math.random()*15)+"s";
+    decorContainer.appendChild(b);
+  }
+})();
+
+function hideDecor(){
+  decorContainer.classList.add("hidden");
+}
+
+function showDecor(){
+  decorContainer.classList.remove("hidden");
+}
+
+/* ================================================================
+   ИГРОВЫЕ ПУЗЫРЬКИ (JS requestAnimationFrame, добавляются в body)
+================================================================ */
+var gameBubbles = [];
+var rafId = null;
+
+function createGameBubble(){
+  var s  = SIZES[Math.floor(Math.random()*SIZES.length)];
+  var el = document.createElement("div");
+  el.className = "bp";
+  el.style.position      = "fixed";
+  el.style.zIndex        = "9999";
+  el.style.pointerEvents = "all";
+  el.style.cursor        = "pointer";
+  el.style.width         = s+"px";
+  el.style.height        = s+"px";
+  el.style.borderRadius  = "50%";
+  el.style.background    = "rgba(255,255,255,0.18)";
+  el.style.border        = "2px solid rgba(255,255,255,0.5)";
+  el.style.transition    = "background .12s,border-color .12s,transform .12s";
+  el.style.userSelect    = "none";
+
+  var ww=window.innerWidth, wh=window.innerHeight;
+  var sx = Math.random()*(ww-s);
+  var sy = wh+s+Math.random()*400;
+  el.style.left = sx+"px";
+  el.style.top  = sy+"px";
+
+  var bub={el:el, x:sx, y:sy, r:s/2,
+           vy:1.6+Math.random()*1.2,
+           vx:(Math.random()-0.5)*1.2,
+           alive:true};
+
+  el.addEventListener("mouseenter",function(){
+    if(!gameActive||!bub.alive)return;
+    el.style.background  = "rgba(255,230,0,0.5)";
+    el.style.borderColor = "#ffe600";
+    el.style.transform   = "scale(1.2)";
+  });
+  el.addEventListener("mouseleave",function(){
+    if(!bub.alive)return;
+    el.style.background  = "rgba(255,255,255,0.18)";
+    el.style.borderColor = "rgba(255,255,255,0.5)";
+    el.style.transform   = "scale(1)";
+  });
+  el.addEventListener("click",function(e){
+    e.stopPropagation();
+    popBubble(bub);
+  });
+
+  document.body.appendChild(el);
+  gameBubbles.push(bub);
+}
+
+function popBubble(bub){
+  if(!gameActive||!bub.alive)return;
+  bub.alive=false;
+  bub.el.style.pointerEvents="none";
+  bub.el.style.transition="transform .2s,opacity .25s";
+  bub.el.style.transform ="scale(1.8)";
+  bub.el.style.opacity   ="0";
+  setTimeout(function(){if(bub.el.parentNode)bub.el.parentNode.removeChild(bub.el);},280);
+  popsCount++;
+  updateCounter();
+  devRefresh();
+  if(popsCount>=POPS_NEEDED)setTimeout(endGame,400);
+}
+
+function tickBubbles(){
+  var ww=window.innerWidth, wh=window.innerHeight;
+  for(var i=0;i<gameBubbles.length;i++){
+    var b=gameBubbles[i];
+    if(!b.alive)continue;
+    b.y-=b.vy; b.x+=b.vx;
+    if(b.x<0){b.x=0;b.vx=Math.abs(b.vx);}
+    if(b.x>ww-b.r*2){b.x=ww-b.r*2;b.vx=-Math.abs(b.vx);}
+    if(b.y<-b.r*2-20){
+      b.y=wh+b.r+Math.random()*200;
+      b.x=Math.random()*(ww-b.r*2);
+      b.vy=0.6+Math.random()*0.9;
+    }
+    b.el.style.top  = b.y+"px";
+    b.el.style.left = b.x+"px";
+  }
+  rafId=requestAnimationFrame(tickBubbles);
+}
+
+function spawnGameBubbles(){
+  clearGameBubbles();
+  for(var i=0;i<65;i++)createGameBubble();
+  rafId=requestAnimationFrame(tickBubbles);
+}
+
+function clearGameBubbles(){
+  gameBubbles.forEach(function(b){
+    if(b.el.parentNode)b.el.parentNode.removeChild(b.el);
+  });
+  gameBubbles=[];
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+}
+
+/* ================================================================
+   GAME FLOW
+================================================================ */
+function updateCounter(){
+  var el=document.getElementById("popCounter");
+  document.getElementById("popCount").textContent=popsCount;
+  el.classList.add("active");
+  el.style.animation="none";
+  void el.offsetWidth;
+  el.style.animation="bump .25s ease";
+}
+
+function startGame(){
+  popsCount=0; scratchDone=false; gameActive=true;
+  hideDecor();        /* скрываем фоновые шарики */
+  spawnGameBubbles(); /* запускаем игровые */
+  updateCounter();
+  devRefresh();
+}
+
+function endGame(){
+  gameActive=false;
+  markPlayed();
+  document.getElementById("popCounter").classList.remove("active");
+  clearGameBubbles();
+  openScratch();
+  /* Фоновые шарики возвращаются когда пользователь закрывает скретч-окно */
+}
+
+/* ================================================================
+   BONUS INTRO
+================================================================ */
+var bonusOv=document.getElementById("bonusOverlay");
+document.getElementById("btnBonus").addEventListener("click",function(){
+  if(!canPlay()){alert("Ты уже испытывал удачу сегодня! Возвращайся завтра :)");return;}
+  bonusOv.classList.add("open");
+});
+document.getElementById("bonusClose").addEventListener("click",function(){bonusOv.classList.remove("open");});
+document.getElementById("bonusStart").addEventListener("click",function(){bonusOv.classList.remove("open");startGame();});
+bonusOv.addEventListener("click",function(e){if(e.target===bonusOv)bonusOv.classList.remove("open");});
+
+/* ================================================================
+   SCRATCH CARD
+================================================================ */
+var scratchOv=document.getElementById("scratchOverlay");
+
+function closeScratch(){
+  scratchOv.classList.remove("open");
+  showDecor(); /* возвращаем фоновые шарики */
+}
+
+function openScratch(){
+  scratchDone=false;
+  buildScratch();
+  scratchOv.classList.add("open");
+}
+
+function buildScratch(){
+  var cont=document.getElementById("scratchCircles");
+  cont.innerHTML="";
+  document.getElementById("scratchNote").style.display="block";
+  var res=document.getElementById("scratchResult");
+  res.className="scratch-result"; res.textContent="";
+  var sh=prizes.slice().sort(function(){return Math.random()-.5;});
+  sh.forEach(function(prize){
+    var cell=document.createElement("div"); cell.className="scratch-cell";
+    var pEl=document.createElement("div"); pEl.className="scratch-prize";
+    pEl.innerHTML='<div class="pi">'+prize.icon+'</div><div>'+prize.name+'</div>';
+    var cov=document.createElement("div"); cov.className="scratch-cover";
+    cell.appendChild(pEl); cell.appendChild(cov); cont.appendChild(cell);
+    cell.addEventListener("click",function(){
+      if(scratchDone)return;
+      scratchDone=true;
+      cell.classList.add("revealed","used");
+      cont.querySelectorAll(".scratch-cell").forEach(function(c){c.classList.add("used");});
+      document.getElementById("scratchNote").style.display="none";
+      res.textContent="🏆 Твой приз: "+prize.icon+" "+prize.name+" — "+prize.desc+". 📸 Сделай скриншот и покажи учителю!";
+      res.classList.add("show");
+    });
+  });
+}
+
+document.getElementById("scratchClose").addEventListener("click",closeScratch);
+scratchOv.addEventListener("click",function(e){if(e.target===scratchOv)closeScratch();});
+
+/* ================================================================
+   COURSE MODAL
+================================================================ */
+var courseOv=document.getElementById("courseOverlay");
+var cmImg=document.getElementById("courseModalImg"),
+    cmTitle=document.getElementById("courseModalTitle"),
+    cmDesc=document.getElementById("courseModalDesc"),
+    cmPrice=document.getElementById("courseModalPrice"),
+    cmBuy=document.getElementById("courseModalBuyBtn");
+
+function openCourse(id){
+  var c=null;
+  for(var i=0;i<courses.length;i++){if(courses[i].id===id){c=courses[i];break;}}
+  if(!c)return;
+  cmImg.src=c.img; cmImg.alt=c.title;
+  cmTitle.textContent=c.title; cmDesc.textContent=c.fullDesc;
+  cmPrice.textContent=c.price; cmBuy.href=c.buyLink;
+  courseOv.classList.add("open"); document.body.style.overflow="hidden";
+}
+function closeCourse(){courseOv.classList.remove("open");document.body.style.overflow="";}
+document.getElementById("courseModalClose").addEventListener("click",closeCourse);
+courseOv.addEventListener("click",function(e){if(e.target===courseOv)closeCourse();});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  closeCourse(); bonusOv.classList.remove("open"); closeScratch();
+});
+
+/* ================================================================
+   CARDS
+================================================================ */
+var grid=document.getElementById("cardsGrid");
+function makeCard(c,d){
+  var el=document.createElement("div"); el.className="card"; el.style.animationDelay=d+"s";
+  el.innerHTML='<div class="card-img-wrap"><img class="card-img" src="'+c.img+'" alt="'+c.title+'"/></div>'
+    +'<div class="card-body"><div class="card-title">'+c.title+'</div>'
+    +'<div class="card-desc">'+c.shortDesc+'</div>'
+    +'<div class="card-footer"><div class="card-price">'+c.price+'</div>'
+    +'<button class="btn-buy" data-id="'+c.id+'">Купить</button></div></div>';
+  return el;
+}
+var r1=document.createElement("div");r1.className="cards-row";
+var r2=document.createElement("div");r2.className="cards-row";
+var r3=document.createElement("div");r3.className="cards-row";
+[0,1,2].forEach(function(i){r1.appendChild(makeCard(courses[i],i*.12));});
+[3,4].forEach(function(i){r2.appendChild(makeCard(courses[i],i*.12));});
+[5,6,7].forEach(function(i){r3.appendChild(makeCard(courses[i],i*.12));});
+grid.appendChild(r1);grid.appendChild(r2);grid.appendChild(r3);
+
+var obs=new IntersectionObserver(function(en){
+  en.forEach(function(e){if(e.isIntersecting){e.target.classList.add("visible");obs.unobserve(e.target);}});
+},{threshold:.08});
+document.querySelectorAll(".card").forEach(function(c){obs.observe(c);});
+grid.addEventListener("click",function(e){
+  var btn=e.target.closest(".btn-buy");
+  if(btn){openCourse(parseInt(btn.getAttribute("data-id"),10));return;}
+  var card=e.target.closest(".card");
+  if(card){var b=card.querySelector(".btn-buy");if(b)openCourse(parseInt(b.getAttribute("data-id"),10));}
+});
+
+/* ================================================================
+   DEV_START — удалить для продакшна
+================================================================ */
+function devRefresh(){
+  var el=document.getElementById("devStatus");
+  if(el)el.textContent="Лопнуто: "+popsCount+"/"+POPS_NEEDED+" | "+(gameActive?"идёт":"не активна");
+}
+function devSimulate(){
+  if(!gameActive)startGame();
+  setTimeout(function(){
+    popsCount=POPS_NEEDED;
+    gameBubbles.forEach(function(b){b.alive=false;if(b.el.parentNode)b.el.parentNode.removeChild(b.el);});
+    gameBubbles=[];
+    updateCounter(); devRefresh(); endGame();
+  },300);
+}
+function devReset(){
+  gameActive=false; popsCount=0; scratchDone=false;
+  localStorage.removeItem(GAME_KEY);
+  clearGameBubbles();
+  document.getElementById("popCounter").classList.remove("active");
+  showDecor(); /* возвращаем фоновые шарики */
+  devRefresh();
+  alert("Игра сброшена!");
+}
+/* DEV_END */
+</script>
+</body>
+</html>
